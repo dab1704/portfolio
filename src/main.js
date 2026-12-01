@@ -694,7 +694,7 @@ async function boot() {
     // cursor: rotates the studio and nudges the camera
     mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 3));
     U.uMouse.value.set(mouse.x, -mouse.y); U.uAspect.value = camera.aspect;
-    sound.drone && sound.setIntensity(Math.min(1, Math.abs(scrollY - (frame.lastY || 0)) / 40)); frame.lastY = scrollY;
+    sound.ctx && sound.setIntensity(Math.min(1, Math.abs(scrollY - (frame.lastY || 0)) / 40)); frame.lastY = scrollY;
     mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 3));
     scene.environmentRotation.set(mouse.sy * 0.45, -mouse.sx * 0.8, 0);
 
