@@ -48,6 +48,8 @@ body.blueprint .card, body.blueprint .about-text, body.blueprint .portrait { opa
 #loader.gone { opacity: 0; visibility: hidden; pointer-events: none; }
 .ld-top { display: flex; justify-content: space-between; color: var(--dim); }
 .ld-center { display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; }
+.ld-bar { display: block; width: min(260px, 60vw); height: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.ld-bar i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); transition: transform .4s ease; box-shadow: 0 0 12px var(--blue); }
 .ld-label { margin: 0; color: var(--dim); font: 500 13px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .enter {
   position: relative; display: inline-flex; align-items: center; gap: 18px; min-height: 72px; padding: 0 34px 0 40px;
@@ -218,6 +220,3 @@ body.no-webgl { background: radial-gradient(80% 60% at 50% 0%, #0c1a44, var(--bg
   .scroll-cue i, .enter { animation: none; }
 }
 
-/* the name is drawn in 3D inside the room; keep the HTML one for screen readers and search */
-body.name3d .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-body.name3d .hero-inner { justify-content: flex-end; }

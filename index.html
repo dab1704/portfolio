@@ -14,17 +14,13 @@
   <!-- blueprint-mode callouts (drawn by main.js) -->
   <div id="labels" aria-hidden="true"><svg id="leaders"></svg></div>
 
-  <!-- loader + hold-to-power-up -->
+  <!-- loading screen: disappears by itself when the room is ready -->
   <div id="loader">
     <div class="ld-top">
       <span class="mono">DEBANGSHU BANERJEE</span>
       <span class="mono" id="ld-pct">Loading 0%</span>
     </div>
-    <div class="ld-center">
-      <p class="ld-label" id="ld-label">Preparing the room…</p>
-      <button id="enter" class="enter" type="button" disabled><span>Enter</span><i aria-hidden="true"></i></button>
-      <p class="hold-hint">Best with sound. <button id="skip" type="button">Enter without sound</button></p>
-    </div>
+    <div class="ld-center"><span class="ld-bar"><i id="ld-fill"></i></span></div>
     <p class="ld-foot mono">No video files. Every pixel here is rendered live.</p>
   </div>
 

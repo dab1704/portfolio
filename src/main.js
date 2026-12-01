@@ -408,20 +408,6 @@ async function boot() {
   // soft spotlight that follows me around the stage
   const spot = new THREE.SpotLight('#cfe0ff', 40, 12, 0.32, 0.85, 1.4);
   spot.position.set(0, 7, 1.5); scene.add(spot, spot.target);
-  // my name, floating in the shaft: the camera dives through it
-  const nameMesh = (() => {
-    const c = document.createElement('canvas'); c.width = 2048; c.height = 760;
-    const g = c.getContext('2d');
-    g.font = '800 250px Unbounded, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff';
-    g.shadowColor = 'rgba(80,130,255,0.75)'; g.shadowBlur = 24;
-    g.fillText('DEBANGSHU', 1024, 320); g.fillText('BANERJEE', 1024, 600);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 760 / 2048), new THREE.MeshBasicMaterial({
-      map: t, transparent: true, depthWrite: false, color: new THREE.Color(0.86, 0.9, 1.0) }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0, 13, -0.5); m.renderOrder = 7;
-    scene.add(m); return m;
-  })();
-  document.body.classList.add('name3d');
   setProgress(85);
 
   // ---------- post: HDR + MSAA → bloom → ACES → film grain ----------
@@ -595,22 +581,14 @@ async function boot() {
     }
   }
 
-  // ---------- loader: Enter starts a short power-on sequence ----------
-  let entered = false, intro = -1, power = 0;
-  const enterBtn = $('#enter');
-  enterBtn.addEventListener('click', () => enter(true));
-  $('#skip').addEventListener('click', () => enter(false));
-  addEventListener('keydown', (e) => { if (e.key === 'Enter' && !entered && !enterBtn.disabled && document.activeElement !== $('#skip')) enter(true); });
-
-  function enter(withSound) {
-    if (entered || enterBtn.disabled) return;
+  // ---------- start: the room powers on by itself as soon as it's loaded ----------
+  let entered = false, intro = -1, power = 0, tiltOn = false;
+  function enter() {
+    if (entered) return;
     entered = true; intro = 0;
     $('#loader').classList.add('gone');
-    if (withSound) { sound.start(); sound.setMuted(false); sound.powerUp(); enableTilt(); }
-    else sound.setMuted(true);
-    setSoundUI(withSound);
-    Object.values(VIDEOS).forEach(({ el }) => el.play().then(() => el.pause()).catch(() => {})); // unlock playback inside the click
-    setTimeout(() => { document.body.classList.remove('locked'); buildCues(); }, reduced ? 200 : 2300);
+    sound.setMuted(true); setSoundUI(false);   // sound stays off until the visitor turns it on
+    setTimeout(() => { document.body.classList.remove('locked'); buildCues(); }, reduced ? 200 : 1600);
   }
 
   function setSoundUI(on) {
@@ -620,7 +598,7 @@ async function boot() {
   }
   $('#snd').addEventListener('click', () => {
     const on = $('#snd').getAttribute('aria-pressed') !== 'true';
-    if (on) sound.start();
+    if (on) { sound.start(); if (!tiltOn) { tiltOn = true; enableTilt(); } }
     sound.setMuted(!on); setSoundUI(on);
     if (on) sound.tick();
   });
@@ -636,18 +614,11 @@ async function boot() {
   try { await renderer.compileAsync(scene, camera); } catch (e) { /* older browsers: compiles on first frame */ }
   composer.render();
   setProgress(100);
-  enterBtn.disabled = false;
-  $('#ld-label').textContent = 'The room is ready';
   $('#ld-pct').textContent = 'Ready';
+  enter();
 
   // ---------- resize ----------
-  function fitName() {
-    const d = 25 - 13, w = 2 * d * Math.tan(THREE.MathUtils.degToRad((52 + (camera.aspect < 0.9 ? 10 : 0)) / 2)) * camera.aspect;
-    const s2 = Math.min(10, w * 0.86); nameMesh.scale.set(s2, s2, 1);
-  }
-  fitName();
   function resize() {
-    fitName();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     composer.setSize(innerWidth, innerHeight);
@@ -681,7 +652,7 @@ async function boot() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const rawDt = Math.min(0.5, (now - last) / 1000); last = now;
+    const rawDt = Math.min(0.5, Math.max(0, (now - last) / 1000)); last = now; // never negative on the first frame
     const dt = Math.min(0.05, rawDt);
 
     // power-on: rings ignite, the beam fires, then screens light up in a wave
@@ -829,7 +800,6 @@ async function boot() {
     spot.target.position.set(fig.st.pos.x, STAGE_TOP + 0.9, fig.st.pos.y);
     spot.position.set(fig.st.pos.x * 0.6, 7, fig.st.pos.y + 1.5);
     spot.intensity = 16 * power * (1 - U.uBlueprint.value);
-    nameMesh.material.opacity = (1 - U.uBlueprint.value) * clamp01((camera.position.y - 13.4) / 3);
     // each clip only plays while its screen is out
     for (const fv of features) {
       if (!fv.video) continue;
@@ -854,6 +824,8 @@ async function boot() {
 function setProgress(n) {
   const el = document.getElementById('ld-pct');
   if (el) el.textContent = `Loading ${n}%`;
+  const f = document.getElementById('ld-fill');
+  if (f) f.style.transform = `scaleX(${n / 100})`;
 }
 
 // No WebGL: keep the page fully readable
