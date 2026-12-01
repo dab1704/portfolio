@@ -1,7 +1,7 @@
 // The animated "me" on the stage.
-// The model (me.glb) was built and rigged in Blender: curly hair, navy shirt with
-// rolled sleeves, jeans, a 19-bone skeleton. Here we move those bones in code
-// so it can walk, look up at a screen, reach for it and pull it out.
+// A professionally rigged Mixamo body, customised in Blender (curly hair, white shirt),
+// with motion-captured idle and walk clips. On top of those clips we turn the head to
+// look up at a screen, and aim the right arm to reach for it and pull it out.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -26,7 +26,10 @@ export async function createFigure(uniforms) {
     o.frustumCulled = false; // skinned meshes move outside their original bounds
     const list = Array.isArray(o.material) ? o.material : [o.material];
     list.forEach((m) => {
-      m.envMapIntensity = 0.7;
+      m.envMapIntensity = 0.55;
+      // colour the parts to look like me: brown skin, white shirt, dark trousers
+      const tint = { DB2_Skin: 0x9a6a50, DB2_Pants: 0x3a4458, DB2_Shirt: 0xf2f2f2, DB2_Shoes: 0xdddddd, DB2_Hair: 0x1a1410 }[m.name];
+      if (tint !== undefined) m.color.multiply(new THREE.Color(tint));
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uRimPower = uniforms.uPower;
         sh.uniforms.uBlueprint = uniforms.uBlueprint;
@@ -41,16 +44,15 @@ export async function createFigure(uniforms) {
     });
   });
 
-  // three.js strips dots from names ("hand.R" -> "handR"), so index bones both ways
+  // bones are named like "mixamorig12:Head"; index them by the part after the prefix
   const B = {};
-  model.traverse((o) => { if (o.isBone) B[o.name] = o; });
-  for (const n of ['L', 'R']) for (const part of ['shoulder', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot']) {
-    const bone = B[part + '.' + n] || B[part + n];
-    if (bone) B[part + '.' + n] = bone;
-  }
-  const rest = {};
-  for (const n in B) rest[n] = B[n].quaternion.clone();
-  const hipsRestY = B.hips.position.y;
+  model.traverse((o) => { if (o.isBone) B[o.name.replace(/^mixamorig\d*:?/, '')] = o; });
+
+  // motion-captured clips from Mixamo
+  const mixer = new THREE.AnimationMixer(model);
+  const clip = (n) => gltf.animations.find((c) => c.name === n);
+  const idle = mixer.clipAction(clip('idle')); idle.play();
+  const walkA = mixer.clipAction(clip('walk')); walkA.play(); walkA.setEffectiveWeight(0);
 
   // soft contact shadow under the feet
   const shadowTex = (() => {
@@ -133,45 +135,29 @@ export async function createFigure(uniforms) {
     shadow.position.set(st.pos.x, root.position.y + 0.004, st.pos.y);
     root.updateWorldMatrix(true, false);
 
-    // start every frame from the rest pose
-    for (const n in B) B[n].quaternion.copy(rest[n]);
-    const w = st.walk, p = st.phase;
-    const breathe = Math.sin(time * 1.6) * (1 - w);
-
-    // hips + legs: walk cycle blended with a calm idle
-    B.hips.position.y = hipsRestY - Math.abs(Math.sin(p)) * 0.03 * w + breathe * 0.003;
-    turn('hips', Y, Math.sin(p) * 0.12 * w);
-    turn('hips', Z, Math.sin(time * 0.7) * 0.02 * (1 - w));
-    turn('thigh.L', X, -Math.sin(p) * 0.5 * w);
-    turn('thigh.R', X, Math.sin(p) * 0.5 * w);
-    turn('shin.L', X, Math.max(0, Math.sin(p - 1.4)) * 0.9 * w + 0.03);
-    turn('shin.R', X, Math.max(0, Math.sin(p + Math.PI - 1.4)) * 0.9 * w + 0.03);
-    turn('foot.L', X, -Math.max(0, Math.sin(p - 1.4)) * 0.3 * w);
-    turn('foot.R', X, -Math.max(0, Math.sin(p + Math.PI - 1.4)) * 0.3 * w);
+    // play the clips: idle blends into the walk as he starts moving
+    const w = st.walk;
+    idle.setEffectiveWeight(1 - w);
+    walkA.setEffectiveWeight(w);
+    walkA.setEffectiveTimeScale(0.8 + speed * 0.5);
+    mixer.update(reduced ? 0 : dt);
 
     // look: the chest leans back a little, the neck and head do the rest
-    B.head.getWorldPosition(va);
+    B.Head.getWorldPosition(va);
     vb.copy(st.look).sub(va);
     root.getWorldQuaternion(qa).invert(); vb.applyQuaternion(qa);
     const yaw = Math.max(-1.1, Math.min(1.1, Math.atan2(vb.x, vb.z)));
-    const pitch = Math.max(-0.4, Math.min(1.15, Math.atan2(vb.y, Math.hypot(vb.x, vb.z))));
-    const lw = st.lookW;
-    turn('spine', Y, yaw * 0.15 * lw - Math.sin(p) * 0.1 * w);
-    turn('chest', Y, yaw * 0.2 * lw);
-    turn('chest', X, -pitch * 0.22 * lw + breathe * 0.01);
-    turn('neck', Y, yaw * 0.25 * lw); turn('neck', X, -pitch * 0.28 * lw);
-    turn('head', Y, yaw * 0.35 * lw); turn('head', X, -pitch * 0.45 * lw);
+    const pitch = Math.max(-0.4, Math.min(1.1, Math.atan2(vb.y, Math.hypot(vb.x, vb.z))));
+    const lw = st.lookW * (1 - w * 0.5);
+    turn('Spine2', X, -pitch * 0.18 * lw); turn('Spine2', Y, yaw * 0.2 * lw);
+    turn('Neck', X, -pitch * 0.3 * lw);   turn('Neck', Y, yaw * 0.3 * lw);
+    turn('Head', X, -pitch * 0.45 * lw);  turn('Head', Y, yaw * 0.4 * lw);
 
-    // arms hang relaxed and swing when walking
-    turn('upper_arm.L', Z, -0.1); turn('upper_arm.R', Z, 0.1);
-    turn('upper_arm.L', X, Math.sin(p) * 0.4 * w);
-    turn('upper_arm.R', X, -Math.sin(p) * 0.4 * w);
-    turn('forearm.L', X, -(0.15 + 0.25 * w));
     // right arm: reach up for the screen, then pull it in
     const reachAmt = st.reach * (1 - st.pull * 0.7);
-    if (reachAmt > 0.002) aim('upper_arm.R', 'forearm.R', st.reachTarget, reachAmt);
-    turn('forearm.R', X, -(0.15 + 0.25 * w + st.pull * 1.4));
-    if (st.pull > 0.01) turn('forearm.L', X, -st.pull * 0.2);
+    if (reachAmt > 0.002) aim('RightArm', 'RightForeArm', st.reachTarget, reachAmt);
+    if (reachAmt > 0.002) aim('RightForeArm', 'RightHand', st.reachTarget, reachAmt * 0.8);
+    if (st.pull > 0.01) turn('RightForeArm', X, -st.pull * 1.3);
   }
 
   return {
