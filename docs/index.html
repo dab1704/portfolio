@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Debangshu Banerjee · Portfolio</title>
+  <meta name="description" content="Debangshu Banerjee, 3rd-year CSE student at BMSIT&M Bengaluru. Rewired hackathon winner. I build real things, fast." />
+  <meta name="theme-color" content="#02030a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2730%27 fill=%27%2302030a%27 stroke=%27%234d82ff%27 stroke-width=%274%27/%3E%3Ctext x=%2732%27 y=%2740%27 font-family=%27Arial%27 font-weight=%27900%27 font-size=%2722%27 fill=%27white%27 text-anchor=%27middle%27%3EDB%3C/text%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-siRjuwD_.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DQ3IqSCJ.css">
+</head>
+<body class="locked">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- blueprint-mode callouts (drawn by main.js) -->
+  <div id="labels" aria-hidden="true"><svg id="leaders"></svg></div>
+
+  <!-- loader + hold-to-power-up -->
+  <div id="loader">
+    <div class="ld-top">
+      <span class="mono">DEBANGSHU BANERJEE</span>
+      <span class="mono" id="ld-pct">Loading 0%</span>
+    </div>
+    <div class="ld-center">
+      <p class="ld-label" id="ld-label">Preparing the room…</p>
+      <button id="enter" class="enter" type="button" disabled><span>Enter</span><i aria-hidden="true"></i></button>
+      <p class="hold-hint">Best with sound. <button id="skip" type="button">Enter without sound</button></p>
+    </div>
+    <p class="ld-foot mono">No video files. Every pixel here is rendered live.</p>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="#hero" aria-label="Back to top"><span class="mark">DB</span><span class="brand-name">Debangshu Banerjee</span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#w1">Work</a><a href="#about">About</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="toggles">
+      <button id="bp" type="button" aria-pressed="false" title="Show the wireframe (B)">Blueprint</button>
+      <button id="snd" type="button" aria-pressed="false" title="Sound">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="snd-txt">Sound off</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <div class="hud-bar"><i id="hud-fill"></i></div>
+    <span class="mono" id="hud-name">00 · Hero</span>
+  </div>
+
+  <main id="story">
+    <section id="hero" data-cue="top" data-name="Hero">
+      <div class="hero-inner">
+        <p class="kicker r" data-r>3rd-year CSE · BMSIT&amp;M · Bengaluru</p>
+        <h1 class="name r" data-r><span>Debangshu</span><span>Banerjee</span></h1>
+        <div class="hero-foot">
+          <p class="lede r" data-r>I take one sharp problem and turn it into a <em>working product</em>, fast.</p>
+          <a class="scroll-cue" href="#intro"><span>Scroll to enter the room</span><i></i></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="intro" data-cue="dive" data-name="The room">
+      <div class="intro-inner">
+        <p class="statement r" data-r>First hackathon.<br /><em>First place.</em><br />Built in one day.</p>
+        <p class="note mono r" data-r>Everything you see is code: <b id="count">—</b> screens, one draw call, zero video files.</p>
+      </div>
+    </section>
+
+    <section class="work" id="w1" data-cue="w1" data-name="Rewired" data-focus="0">
+      <div class="sticky">
+        <article class="card r" data-r>
+          <p class="idx mono">01 / 04 · Win</p>
+          <h2>Rewired hackathon, <em>1st place</em></h2>
+          <p>My first hackathon, at Masters' Union (Road to Milky Way), 19 Nov 2026. I led team <b>C1CORE</b> with Mayank Prakash, Aditya Shetkar and Prakash Raj Gupta.</p>
+          <p>We're now one of <b>6 finalists</b> for the fully funded Milky Way national final at Yashobhoomi, New Delhi, 18–21 Feb 2027.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="work" id="w2" data-cue="w2" data-name="Nabz" data-focus="1">
+      <div class="sticky">
+        <article class="card r" data-r>
+          <p class="idx mono">02 / 04 · Built in one day at Rewired</p>
+          <h2>Nabz, <em>lab-report triage</em> for doctors</h2>
+          <p>Lab reports reach doctors as WhatsApp photos in arrival order, so urgent results wait behind routine ones. Upload a screenshot: a Gemini vision model reads the values, our own rules engine (not the AI) marks it urgent, watch or routine, and the doctor confirms against the original image. It never diagnoses.</p>
+          <p><b>My role:</b> sharpened the idea into one niche problem, turned it into the product, and designed the whole backend and database (Flask + SQLite).</p>
+          <ul class="stats">
+            <li><b>25/25</b><span>patient names read</span></li>
+            <li><b>97/97</b><span>test values read</span></li>
+            <li><b>8 of 8</b><span>urgent reports in the first 8 places (without Nabz, the last one sat at 17)</span></li>
+          </ul>
+          <p class="fine">On 25 synthetic reports. A simulation, not clinical evidence.</p>
+          <div class="btns">
+            <a class="btn primary" href="https://nabz-egua.onrender.com/" target="_blank" rel="noopener">Live demo ↗</a>
+            <a class="btn" href="https://github.com/dab1704/C1CORE-REWIRED-OFFLINE" target="_blank" rel="noopener">Code ↗</a>
+          </div>
+          <p class="fine">Free hosting: the demo takes about 50 seconds to wake up.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="work" id="w3" data-cue="w3" data-name="OotaPass" data-focus="2">
+      <div class="sticky">
+        <article class="card r" data-r>
+          <p class="idx mono">03 / 04 · Shortlisted, Rewired online round</p>
+          <h2>OotaPass, <em>surplus food</em> to the families who wait</h2>
+          <p>Plans surplus food from wedding halls and restaurants to families waiting outside government hospitals in Bengaluru. Working prototype.</p>
+          <div class="btns">
+            <a class="btn primary" href="https://github.com/dab1704/OOTAPASS" target="_blank" rel="noopener">Code ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="work" id="w4" data-cue="w4" data-name="Laali" data-focus="3">
+      <div class="sticky">
+        <article class="card r" data-r>
+          <p class="idx mono">04 / 04 · In progress</p>
+          <h2>Laali, <em>a lullaby</em> as an early warning</h2>
+          <p>Code Red '26 (BMSIT&amp;M E-Cell), Unisys track, Challenge 10 "MindMom AI": postpartum depression screening. Laali turns a mother's daily voice message or lullaby to her baby into an early-warning signal, with rules-based safety escalation and counselor review.</p>
+          <p class="fine">Results not out yet.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" data-cue="about" data-name="About">
+      <div class="about-inner">
+        <figure class="portrait r" data-r>
+          <img src="./about.jpg" alt="Debangshu Banerjee" width="480" height="600" loading="lazy" />
+        </figure>
+        <div class="about-text r" data-r>
+          <p class="idx mono">About</p>
+          <h2>Hi, I'm Debangshu.</h2>
+          <p>I'm a 3rd-year B.E. Computer Science student at BMS Institute of Technology and Management, Bengaluru, originally from Kolkata. I started coding seriously in 2026 and learn by building.</p>
+          <p>I build with AI tools like Claude Code, and I make sure I can read, explain and fix every line that ships. I solve DSA problems every day, and I'm currently building a startup in the legal-tech space.</p>
+          <dl class="facts">
+            <div><dt>Shipped with</dt><dd>Python · Flask · SQLite · HTML/CSS</dd></div>
+            <div><dt>Learning</dt><dd>JavaScript · Node.js · React</dd></div>
+            <div><dt>Also</dt><dd>C</dd></div>
+            <div><dt>Next</dt><dd>Milky Way national final, Feb 2027</dd></div>
+            <div><dt>Looking for</dt><dd>Internships</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" data-cue="out" data-name="Contact">
+      <div class="contact-inner">
+        <h2 class="big r" data-r>Let's build<br /><em>something real.</em></h2>
+        <div class="contact-row r" data-r>
+          <a class="mail" href="mailto:banerjeedebangshu05@gmail.com">banerjeedebangshu05@gmail.com</a>
+          <button class="btn" id="copy" type="button">Copy email</button>
+        </div>
+        <div class="btns r" data-r>
+          <a class="btn primary" href="https://github.com/dab1704" target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="btn" href="https://www.linkedin.com/in/debangshu-banerjee-6b072b3a1" target="_blank" rel="noopener">LinkedIn ↗</a>
+        </div>
+      </div>
+      <footer class="foot mono">
+        <span>© 2026 Debangshu Banerjee</span>
+        <span>Built from code with three.js and Web Audio. Press B for blueprint.</span>
+      </footer>
+    </section>
+  </main>
+
+</body>
+</html>
