@@ -47,6 +47,12 @@ export class Sound {
     this.drone.gain.setTargetAtTime(m ? 0 : 0.018, this.ctx.currentTime, 0.5);
   }
 
+  // the drone swells a little while you scroll
+  setIntensity(v) {
+    if (!this.ctx || this.muted) return;
+    this.drone.gain.setTargetAtTime(0.018 + v * 0.05, this.ctx.currentTime, 0.25);
+  }
+
   hum(level) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

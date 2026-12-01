@@ -22,7 +22,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeAtlas, makeFeature, makeCircularBrush, makeDot, ATLAS_COLS, ATLAS_ROWS } from './textures.js';
+import { setRewiredPhoto, makeAtlas, makeFeature, makeCircularBrush, makeDot, ATLAS_COLS, ATLAS_ROWS } from './textures.js';
 import { Sound } from './audio.js';
 import { createFigure } from './figure.js';
 
@@ -88,6 +88,7 @@ async function boot() {
   // ---------- shared clock ----------
   const U = {
     uTime: { value: 0 }, uSpin: { value: 0 }, uPower: { value: 0 }, uBlueprint: { value: 0 },
+    uMouse: { value: new THREE.Vector2(9, 9) }, uDim: { value: 0 }, uAspect: { value: 1 },
   };
 
   // ---------- the shaft of screens (one InstancedMesh = one draw call) ----------
@@ -116,11 +117,11 @@ async function boot() {
   const count = ROWS * PER;
   const aTile = new Float32Array(count), aSeed = new Float32Array(count);
   const panelMat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uAtlas: { value: atlas }, uGrid: { value: new THREE.Vector2(ATLAS_COLS, ATLAS_ROWS) } },
+    uniforms: { ...U, uMouse: U.uMouse, uDim: U.uDim, uAspect: U.uAspect, uAtlas: { value: atlas }, uGrid: { value: new THREE.Vector2(ATLAS_COLS, ATLAS_ROWS) } },
     vertexShader: /* glsl */`
       attribute float aTile; attribute float aSeed; attribute float aRow;
       uniform float uSpin;
-      varying vec2 vUv; varying float vSeed; varying float vTile; varying vec3 vWorld; varying float vRow;
+      varying vec2 vUv; varying float vSeed; varying float vTile; varying vec3 vWorld; varying float vRow; varying vec2 vNdc;
       void main() {
         vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
         // each row turns as one rigid ring (no shearing): higher rows turn faster = vortex
@@ -129,9 +130,10 @@ async function boot() {
         wp.xz = vec2(c * wp.x + s * wp.z, -s * wp.x + c * wp.z);
         vUv = uv; vSeed = aSeed; vTile = aTile; vWorld = wp.xyz; vRow = aRow;
         gl_Position = projectionMatrix * viewMatrix * wp;
+        vNdc = gl_Position.xy / gl_Position.w;
       }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uAtlas; uniform vec2 uGrid;
+      uniform sampler2D uAtlas; uniform vec2 uGrid; uniform vec2 uMouse; uniform float uDim, uAspect; varying vec2 vNdc;
       uniform float uTime, uPower, uBlueprint;
       varying vec2 vUv; varying float vSeed; varying float vTile; varying vec3 vWorld; varying float vRow;
       float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -162,6 +164,9 @@ async function boot() {
         // fade with distance so the room has depth
         float dist = distance(cameraPosition, vWorld);
         col *= exp(-dist * 0.028);
+        // screens near the cursor wake up; the whole wall dims while a project is out
+        float near = 1.0 - smoothstep(0.0, 0.45, length((vNdc - uMouse) * vec2(uAspect, 1.0)));
+        col *= (1.0 + near * 1.1 * on) * (1.0 - uDim * 0.65);
 
         // blueprint: just the edges and a grid
         vec2 g = abs(fract(vUv * vec2(8.0, 5.0)) - 0.5);
@@ -352,23 +357,24 @@ async function boot() {
   // real footage plays inside the Nabz and OotaPass screens (muted, looping, only while in view)
   const makeVideo = (src) => {
     const v = document.createElement('video');
-    Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'auto' });
+    Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'metadata' }); // load only when needed
     v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
     const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
     return { el: v, tex: t };
   };
   const VIDEOS = { 1: makeVideo('./nabz.mp4'), 2: makeVideo('./oota.mp4') };
   const VIDEO_RECT = new THREE.Vector4(0.025, 0.156, 0.975, 0.89); // where the video sits inside the frame (uv)
+  await new Promise((res) => { const im = new Image(); im.onload = () => { setRewiredPhoto(im); res(); }; im.onerror = res; im.src = './rewired.jpg'; });
   const features = FEAT_SLOTS.map(([dphi, y], i) => {
     const frameTex = makeFeature(i);
     const vid = VIDEOS[i];
     const mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: frameTex }, vid: { value: vid ? vid.tex : frameTex }, uRect: { value: VIDEO_RECT }, uVideo: { value: 0 },
-        uPower: U.uPower, uBlueprint: U.uBlueprint, uFocus: { value: 0 } },
+        uPower: U.uPower, uBlueprint: U.uBlueprint, uFocus: { value: 0 }, uFlash: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: /* glsl */`
         uniform sampler2D map; uniform sampler2D vid; uniform vec4 uRect; uniform float uVideo;
-        uniform float uPower, uBlueprint, uFocus; varying vec2 vUv;
+        uniform float uPower, uBlueprint, uFocus, uFlash; varying vec2 vUv;
         void main(){
           vec3 col = texture2D(map, vUv).rgb;
           vec2 r = (vUv - uRect.xy) / (uRect.zw - uRect.xy);
@@ -377,7 +383,8 @@ async function boot() {
           col *= mix(0.5, 0.92, uFocus) * on;
           float d = min(min(vUv.x, 1.0 - vUv.x) * 1.6, min(vUv.y, 1.0 - vUv.y));
           float rim = 1.0 - smoothstep(0.0, 0.008, d);
-          col += vec3(0.5, 0.7, 1.6) * rim * (0.6 + 1.6 * uFocus) * on;
+          col += vec3(0.5, 0.7, 1.6) * rim * (0.6 + 1.6 * uFocus + 5.0 * uFlash) * on;
+          col += vec3(0.25, 0.4, 1.0) * uFlash * 0.5;
           vec2 g = abs(fract(vUv * vec2(16.0, 10.0)) - 0.5);
           vec3 bp = vec3(0.35, 0.62, 1.0) * (rim * 2.0 + step(0.46, max(g.x, g.y)) * 0.2);
           gl_FragColor = vec4(mix(col, bp, uBlueprint), 1.0);
@@ -388,12 +395,33 @@ async function boot() {
     const m = new THREE.Mesh(featGeo, mat);
     m.renderOrder = 4;
     scene.add(m);
-    return { mesh: m, dphi, y, mat, focus: 0, goal: 0, video: vid && vid.el };
+    return { mesh: m, dphi, y, mat, focus: 0, goal: 0, flash: 0, video: vid && vid.el };
   });
   const slotPos = (i, out) => {
     const phi = Math.PI + features[i].dphi;
     return out.set(Math.sin(phi) * (R - 0.35), features[i].y, Math.cos(phi) * (R - 0.35));
   };
+  // light streak that trails a screen as it tears out of the wall
+  const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.05, 1, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.8, 3.0), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  streak.renderOrder = 6; scene.add(streak);
+  // soft spotlight that follows me around the stage
+  const spot = new THREE.SpotLight('#cfe0ff', 40, 12, 0.32, 0.85, 1.4);
+  spot.position.set(0, 7, 1.5); scene.add(spot, spot.target);
+  // my name, floating in the shaft: the camera dives through it
+  const nameMesh = (() => {
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 760;
+    const g = c.getContext('2d');
+    g.font = '800 250px Unbounded, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff';
+    g.shadowColor = 'rgba(80,130,255,0.75)'; g.shadowBlur = 24;
+    g.fillText('DEBANGSHU', 1024, 320); g.fillText('BANERJEE', 1024, 600);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 760 / 2048), new THREE.MeshBasicMaterial({
+      map: t, transparent: true, depthWrite: false, color: new THREE.Color(0.86, 0.9, 1.0) }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 13, -0.5); m.renderOrder = 7;
+    scene.add(m); return m;
+  })();
+  document.body.classList.add('name3d');
   setProgress(85);
 
   // ---------- post: HDR + MSAA → bloom → ACES → film grain ----------
@@ -559,7 +587,7 @@ async function boot() {
   // ---------- reveals driven by scroll position (not observers) ----------
   const reveals = [...document.querySelectorAll('[data-r]')];
   function updateReveals() {
-    const lim = innerHeight * 0.9;
+    const lim = innerHeight * 0.98;
     for (const el of reveals) {
       if (el.classList.contains('in')) continue;
       const r = el.getBoundingClientRect();
@@ -613,7 +641,13 @@ async function boot() {
   $('#ld-pct').textContent = 'Ready';
 
   // ---------- resize ----------
+  function fitName() {
+    const d = 25 - 13, w = 2 * d * Math.tan(THREE.MathUtils.degToRad((52 + (camera.aspect < 0.9 ? 10 : 0)) / 2)) * camera.aspect;
+    const s2 = Math.min(10, w * 0.86); nameMesh.scale.set(s2, s2, 1);
+  }
+  fitName();
   function resize() {
+    fitName();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     composer.setSize(innerWidth, innerHeight);
@@ -688,6 +722,8 @@ async function boot() {
 
     // cursor: rotates the studio and nudges the camera
     mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 3));
+    U.uMouse.value.set(mouse.x, -mouse.y); U.uAspect.value = camera.aspect;
+    sound.drone && sound.setIntensity(Math.min(1, Math.abs(scrollY - (frame.lastY || 0)) / 40)); frame.lastY = scrollY;
     mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 3));
     scene.environmentRotation.set(mouse.sy * 0.45, -mouse.sx * 0.8, 0);
 
@@ -697,7 +733,7 @@ async function boot() {
     camera.getWorldDirection(fwd);
     right.crossVectors(fwd, camera.up).normalize();
     upv.crossVectors(right, fwd).normalize();
-    camera.position.addScaledVector(right, mouse.sx * 0.18).addScaledVector(upv, -mouse.sy * 0.12);
+    camera.position.addScaledVector(right, mouse.sx * 0.18 + Math.sin(time * 0.31) * 0.04).addScaledVector(upv, -mouse.sy * 0.12 + Math.sin(time * 0.23) * 0.03); // hand-held sway
     camera.lookAt(cur.target);
     const mobileShift = camera.aspect < 0.9 ? 10 : 0;
     camera.fov = cur.fov + mobileShift; camera.updateProjectionMatrix();
@@ -755,7 +791,7 @@ async function boot() {
         fig.st.reachTarget.copy(chore.slot);
         if (chore.t < 0.85) fig.st.reachGoal = 1;                 // reach up for it
         if (before < 0.85 && chore.t >= 0.85) {                   // grab and pull
-          fig.st.pullGoal = 1; f.goal = 1; sound.thump();
+          fig.st.pullGoal = 1; f.goal = 1; f.flash = 1; sound.thump(); sound.whoosh();
         }
         if (chore.t > 0.85) { fig.st.look.lerp(f.mesh.position, 0.08); fig.st.lookWGoal = 0.6; }
         if (chore.t > 1.9) { fig.st.reachGoal = 0; fig.st.pullGoal = 0; } // let the arm drop
@@ -763,9 +799,13 @@ async function boot() {
     }
     fig.update(dt, time, reduced);
 
+    let maxFocus = 0, flashing = null;
     for (let i = 0; i < 4; i++) {
       const f = features[i];
       f.focus += (f.goal - f.focus) * (1 - Math.exp(-dt * 3));
+      f.flash *= Math.exp(-dt * 2.2); f.mat.uniforms.uFlash.value = f.flash;
+      maxFocus = Math.max(maxFocus, f.focus);
+      if (f.flash > 0.02 && (!flashing || f.flash > flashing.flash)) flashing = f;
       slotPos(i, basePos);
       const phi = Math.PI + f.dphi;
       baseQ.setFromEuler(eul.set(0, phi + Math.PI, 0));
@@ -775,6 +815,21 @@ async function boot() {
       f.mat.uniforms.uFocus.value = t;
       f.mat.depthTest = t < 0.5; // once it is flying to you, it draws over the room
     }
+    // streak from the wall slot to where the screen is now
+    if (flashing) {
+      const i = features.indexOf(flashing); slotPos(i, basePos);
+      const dir = new THREE.Vector3().subVectors(flashing.mesh.position, basePos);
+      const len = dir.length();
+      streak.position.copy(basePos).addScaledVector(dir, 0.5);
+      streak.scale.set(1, Math.max(0.01, len), 1);
+      streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      streak.material.opacity = Math.min(1, flashing.flash * 1.4);
+    } else streak.material.opacity = 0;
+    U.uDim.value += (maxFocus - U.uDim.value) * (1 - Math.exp(-dt * 4));
+    spot.target.position.set(fig.st.pos.x, STAGE_TOP + 0.9, fig.st.pos.y);
+    spot.position.set(fig.st.pos.x * 0.6, 7, fig.st.pos.y + 1.5);
+    spot.intensity = 16 * power * (1 - U.uBlueprint.value);
+    nameMesh.material.opacity = (1 - U.uBlueprint.value) * clamp01((camera.position.y - 13.4) / 3);
     // each clip only plays while its screen is out
     for (const fv of features) {
       if (!fv.video) continue;

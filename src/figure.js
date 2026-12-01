@@ -13,7 +13,8 @@ const Z = new THREE.Vector3(0, 0, 1);
 export async function createFigure(uniforms) {
   const draco = new DRACOLoader().setDecoderPath('./draco/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
-  const gltf = await loader.loadAsync('./me.json');
+  // the .glb is ~25% smaller; the .json copy is a fallback for hosts that won't serve .glb
+  const gltf = await loader.loadAsync('./me.glb').catch(() => loader.loadAsync('./me.json'));
 
   const root = new THREE.Group();
   const model = gltf.scene;

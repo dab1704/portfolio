@@ -169,26 +169,39 @@ function fitText(g, text, max, size, weight, family) {
   return size;
 }
 
+// the winners photo for the Rewired screen (loaded in main.js before the textures are drawn)
+let rewiredPhoto = null;
+export function setRewiredPhoto(img) { rewiredPhoto = img; }
+
 function featureRewired(g) {
   frame(g, '#0a0f1f');
-  // fine grid
-  g.strokeStyle = 'rgba(120,150,255,.08)'; g.lineWidth = 1;
-  for (let x = 0; x < FW; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, FH); g.stroke(); }
-  for (let y = 0; y < FH; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(FW, y); g.stroke(); }
-  const gr = g.createRadialGradient(1150, 420, 0, 1150, 420, 620);
-  gr.addColorStop(0, 'rgba(47,107,255,.55)'); gr.addColorStop(1, 'rgba(47,107,255,0)');
+  const gr = g.createRadialGradient(1250, 420, 0, 1250, 420, 640);
+  gr.addColorStop(0, 'rgba(47,107,255,.5)'); gr.addColorStop(1, 'rgba(47,107,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, FW, FH);
-  label(g, "REWIRED · MASTERS' UNION · ROAD TO MILKY WAY", 80, 110, '#8fb0ff');
-  g.fillStyle = '#ffffff'; g.font = `800 360px ${DISPLAY}`; g.fillText('1st', 70, 500);
-  g.font = `400 italic 96px ${SERIF}`; g.fillStyle = '#dbe5ff'; g.fillText('place, first hackathon.', 86, 620);
-  g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(80, 690, FW - 160, 2);
-  g.font = `500 34px ${SANS}`; g.fillStyle = '#c9d5f5';
-  g.fillText('Team C1CORE  ·  Debangshu Banerjee (lead)', 80, 762);
-  g.fillText('Mayank Prakash · Aditya Shetkar · Prakash Raj Gupta', 80, 812);
-  g.fillStyle = '#2f6bff'; roundRect(g, 80, 868, 1010, 76, 38); g.fill();
-  g.fillStyle = '#fff'; g.font = `600 30px ${SANS}`;
-  g.fillText('Next: 1 of 6 finalists · Milky Way national final · Feb 2027', 116, 917);
-  label(g, '19 NOV 2026', 1290, 110, '#8fb0ff');
+  // photo on the left, cropped to fill
+  const PX = 0, PW = 760;
+  if (rewiredPhoto) {
+    const iw = rewiredPhoto.width, ih = rewiredPhoto.height, s2 = Math.max(PW / iw, FH / ih);
+    const sw = PW / s2, sh = FH / s2;
+    g.drawImage(rewiredPhoto, (iw - sw) / 2, (ih - sh) / 2, sw, sh, PX, 0, PW, FH);
+    const fade = g.createLinearGradient(PW - 160, 0, PW, 0);
+    fade.addColorStop(0, 'rgba(10,15,31,0)'); fade.addColorStop(1, 'rgba(10,15,31,1)');
+    g.fillStyle = fade; g.fillRect(PW - 160, 0, 160, FH);
+  }
+  const X = 820;
+  label(g, "REWIRED · MASTERS' UNION", X, 110, '#8fb0ff');
+  label(g, '19 NOV 2026', X, 150, '#8fb0ff');
+  g.fillStyle = '#ffffff'; g.font = `800 300px ${DISPLAY}`; g.fillText('1st', X - 10, 430);
+  g.font = `400 italic 72px ${SERIF}`; g.fillStyle = '#dbe5ff'; g.fillText('place, first hackathon.', X, 530);
+  g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(X, 585, FW - X - 70, 2);
+  g.font = `500 30px ${SANS}`; g.fillStyle = '#c9d5f5';
+  g.fillText('Team C1CORE · Debangshu Banerjee (lead)', X, 650);
+  g.fillText('Mayank Prakash · Aditya Shetkar', X, 698);
+  g.fillText('Prakash Raj Gupta', X, 746);
+  g.fillStyle = '#2f6bff'; roundRect(g, X, 812, FW - X - 70, 120, 26); g.fill();
+  g.fillStyle = '#fff'; g.font = `600 28px ${SANS}`;
+  g.fillText('Next: 1 of 6 finalists', X + 36, 860);
+  g.fillText('Milky Way national final · Feb 2027', X + 36, 902);
 }
 
 // Nabz: a browser-window frame. The real recording of the live demo plays in the dark area (see main.js).

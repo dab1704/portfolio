@@ -217,3 +217,7 @@ body.no-webgl { background: radial-gradient(80% 60% at 50% 0%, #0c1a44, var(--bg
   .r, .name.r span { transition: none; }
   .scroll-cue i, .enter { animation: none; }
 }
+
+/* the name is drawn in 3D inside the room; keep the HTML one for screen readers and search */
+body.name3d .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body.name3d .hero-inner { justify-content: flex-end; }
