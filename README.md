@@ -11,14 +11,21 @@ npm run dev
 
 Open the link it prints (usually http://localhost:5173).
 
-## Put it online for free (Vercel)
+## Update the live site
 
-1. Create a new GitHub repo called `portfolio` and push this folder to it.
-2. Go to vercel.com, sign in with GitHub, click **Add New → Project**, and pick the repo.
-3. Vercel detects Vite automatically. Click **Deploy**.
-4. You get a link like `portfolio-xyz.vercel.app`. Rename it under **Settings → Domains**.
+The site is hosted on GitHub Pages from the `docs/` folder: https://dab1704.github.io/portfolio/
 
-Every `git push` redeploys the site automatically.
+After changing anything:
+
+```bash
+npm install        # first time only
+npm run build      # rebuilds the site into docs/
+git add .
+git commit -m "describe your change"
+git push
+```
+
+GitHub Pages updates about a minute after the push.
 
 ## What each file does
 
